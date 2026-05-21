@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mega-Sena PRO</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial, sans-serif;
+  background:#0b4da2;
+  padding:20px;
+  color:#fff;
+}
+
+.container{
+  max-width:900px;
+  margin:auto;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:10px;
+  font-size:36px;
+}
+
+.sub{
+  text-align:center;
+  margin-bottom:20px;
+  opacity:.9;
+}
+
+.card{
+  background:#fff;
+  color:#000;
+  padding:20px;
+  border-radius:18px;
+  margin-bottom:18px;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+
+h2{
+  margin-bottom:12px;
+}
+
+input,
+select,
+button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:12px;
+  margin-top:10px;
+  font-size:16px;
+}
+
+input,
+select{
+  background:#f2f2f2;
+}
+
+button{
+  background:#0b4da2;
+  color:#fff;
+  font-weight:bold;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  transform:scale(1.01);
+}
+
+.bolas{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:15px;
+}
+
+.numero{
+  width:45px;
+  height:45px;
+  border-radius:50%;
+  background:#0b4da2;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#fff;
+  cursor:pointer;
+  transition:.2s;
+  font-weight:bold;
+}
+
+.numero:hover{
+  transform:scale(1.08);
+}
+
+.selected{
+  background:#ff2d55;
+}
+
+.jogo{
+  background:#f4f4f4;
+  padding:15px;
+  border-radius:14px;
+  margin-bottom:12px;
+}
+
+.numeros-jogo{
+  margin-top:10px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.bola-jogo{
+  background:#0b4da2;
+  color:#fff;
+  padding:10px;
+  border-radius:50%;
+  width:42px;
+  height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+}
+
+.acoes{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:15px;
+}
+
+footer{
+  text-align:center;
+  margin-top:25px;
+  padding:20px;
+  color:#fff;
+  opacity:.9;
+}
+
+footer .titulo{
+  font-size:18px;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+
+footer .dev{
+  margin-top:4px;
+}
+
+@media(max-width:600px){
+
+  .acoes{
+    grid-template-columns:1fr;
+  }
+
+  .numero{
+    width:40px;
+    height:40px;
+  }
+
+  .bola-jogo{
+    width:38px;
+    height:38px;
+  }
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>Mega-Sena PRO</h1>
+
+<p class="sub">
+Sistema Inteligente de Jogos
+</p>
+
+<div class="card">
+
+<h2>Dados do Usuário</h2>
+
+<p style="color:#666;margin-bottom:10px;">
+Opcional
+</p>
+
+<input id="nome" placeholder="Seu nome">
+
+<input id="telefone" placeholder="Telefone">
+
+</div>
+
+<div class="card">
+
+<h2>Quantidade de Jogos</h2>
+
+<select id="qtd"></select>
+
+<button onclick="gerarAutomatico()">
+Gerar Jogos
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>Números Fixos</h2>
+
+<p>Escolha de 1 até 6 números.</p>
+
+<div class="bolas" id="numeros"></div>
+
+<div class="acoes">
+
+<button onclick="gerarAutomatico()">
+Gerar Jogos
+</button>
+
+<button onclick="completarAutomatico()">
+Completar Automático
+</button>
+
+<button onclick="limparSelecao()">
+Limpar Seleção
+</button>
+
+<button onclick="excluirTodos()">
+Excluir Todos
+</button>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Jogos Criados</h2>
+
+<div id="resultado"></div>
+
+<div class="acoes">
+
+<button onclick="enviarWhats()">
+Compartilhar WhatsApp
+</button>
+
+<button onclick="gerarPDF()">
+Exportar PDF
+</button>
+
+</div>
+
+</div>
+
+<footer>
+
+<div class="titulo">
+Mega-Sena PRO
+</div>
+
+<div>
+Desenvolvido por Robson Santos
+</div>
+
+<div class="dev">
+CEO e Desenvolvedor
+</div>
+
+</footer>
+
+</div>
+
+<script>
+
+const numerosSelecionados = [];
+
+let jogos = [];
+
+for(let i=1;i<=30;i++){
+
+  document.getElementById("qtd").innerHTML +=
+  `<option value="${i}">${i} Jogos</option>`;
+}
+
+for(let i=1;i<=60;i++){
+
+  document.getElementById("numeros").innerHTML +=
+  `<div class="numero" onclick="selecionar(this,${i})">${String(i).padStart(2,'0')}</div>`;
+}
+
+function selecionar(el,num){
+
+  if(numerosSelecionados.includes(num)){
+
+    numerosSelecionados.splice(
+      numerosSelecionados.indexOf(num),1
+    );
+
+    el.classList.remove("selected");
+
+  } else {
+
+    if(numerosSelecionados.length >= 6){
+
+      alert("Máximo 6 números");
+
+      return;
+    }
+
+    numerosSelecionados.push(num);
+
+    el.classList.add("selected");
+  }
+}
+
+function limparSelecao(){
+
+  numerosSelecionados.length = 0;
+
+  document.querySelectorAll('.numero')
+  .forEach(e => e.classList.remove('selected'));
+}
+
+function gerarAuto(fixos = []){
+
+  let nums = [...fixos];
+
+  while(nums.length < 6){
+
+    let n = Math.floor(Math.random()*60)+1;
+
+    if(!nums.includes(n)){
+      nums.push(n);
+    }
+  }
+
+  return nums.sort((a,b)=>a-b);
+}
+
+function jogoExiste(novo){
+
+  return jogos.some(j =>
+    JSON.stringify(j) === JSON.stringify(novo)
+  );
+}
+
+function completarAutomatico(){
+
+  if(numerosSelecionados.length === 0){
+
+    alert('Selecione pelo menos 1 número');
+
+    return;
+  }
+
+  if(jogos.length >= 100){
+
+    alert('Limite de 100 jogos atingido');
+
+    return;
+  }
+
+  let novo = gerarAuto(numerosSelecionados);
+
+  if(!jogoExiste(novo)){
+
+    jogos.push(novo);
+
+    salvarLocal();
+
+    render();
+  }
+}
+
+function gerarAutomatico(){
+
+  let qtd = parseInt(
+    document.getElementById('qtd').value
+  );
+
+  if(jogos.length >= 100){
+
+    alert('Limite máximo de 100 jogos atingido');
+
+    return;
+  }
+
+  let criados = 0;
+
+  let tentativas = 0;
+
+  while(
+    criados < qtd &&
+    jogos.length < 100 &&
+    tentativas < 5000
+  ){
+
+    let novo = gerarAuto(numerosSelecionados);
+
+    if(!jogoExiste(novo)){
+
+      jogos.push(novo);
+
+      criados++;
+    }
+
+    tentativas++;
+  }
+
+  salvarLocal();
+
+  render();
+}
+
+function excluirJogo(index){
+
+  jogos.splice(index,1);
+
+  salvarLocal();
+
+  render();
+}
+
+function excluirTodos(){
+
+  jogos = [];
+
+  salvarLocal();
+
+  render();
+}
+
+function render(){
+
+  const div = document.getElementById('resultado');
+
+  div.innerHTML = '';
+
+  if(jogos.length === 0){
+
+    div.innerHTML = `
+      <p style="text-align:center">
+        Nenhum jogo criado.
+      </p>
+    `;
+
+    return;
+  }
+
+  jogos.forEach((j,i)=>{
+
+    div.innerHTML += `
+
+      <div class="jogo">
+
+        <strong>Jogo ${i+1}</strong>
+
+        <div class="numeros-jogo">
+
+          ${j.map(n =>
+            `<div class="bola-jogo">
+              ${String(n).padStart(2,'0')}
+            </div>`
+          ).join('')}
+
+        </div>
+
+        <button onclick="excluirJogo(${i})" style="margin-top:15px">
+          Excluir Jogo
+        </button>
+
+      </div>
+    `;
+  });
+}
+
+function salvarLocal(){
+
+  localStorage.setItem(
+    'mega_jogos',
+    JSON.stringify(jogos)
+  );
+}
+
+function carregarLocal(){
+
+  let salvos = localStorage.getItem('mega_jogos');
+
+  if(salvos){
+
+    jogos = JSON.parse(salvos);
+
+    render();
+  }
+}
+
+function enviarWhats(){
+
+  let nome = document.getElementById('nome').value;
+
+  let tel = document.getElementById('telefone').value;
+
+  let texto = `MEGA-SENA PRO\n\n`;
+
+  if(nome || tel){
+
+    texto += `DADOS DO USUÁRIO\n`;
+
+    if(nome){
+      texto += `Nome: ${nome}\n`;
+    }
+
+    if(tel){
+      texto += `Telefone: ${tel}\n`;
+    }
+
+    texto += `\n`;
+  }
+
+  texto += `JOGOS GERADOS\n\n`;
+
+  jogos.forEach((j,i)=>{
+
+    texto += `Jogo ${i+1}\n`;
+
+    texto += `${j.join(' • ')}\n\n`;
+  });
+
+  window.open(
+    'https://wa.me/?text=' + encodeURIComponent(texto)
+  );
+}
+
+function gerarPDF(){
+
+  const { jsPDF } = window.jspdf;
+
+  const doc = new jsPDF();
+
+  let y = 20;
+
+  doc.setFillColor(11,77,162);
+
+  doc.rect(0,0,210,30,'F');
+
+  doc.setTextColor(255,255,255);
+
+  doc.setFontSize(22);
+
+  doc.text('MEGA-SENA PRO',20,20);
+
+  doc.setTextColor(0,0,0);
+
+  y = 45;
+
+  let nome = document.getElementById('nome').value;
+
+  let tel = document.getElementById('telefone').value;
+
+  if(nome || tel){
+
+    doc.setFontSize(12);
+
+    doc.text('DADOS DO USUÁRIO',20,y);
+
+    y += 10;
+
+    if(nome){
+
+      doc.text(`Nome: ${nome}`,20,y);
+
+      y += 8;
+    }
+
+    if(tel){
+
+      doc.text(`Telefone: ${tel}`,20,y);
+
+      y += 8;
+    }
+
+    y += 10;
+  }
+
+  doc.setFontSize(15);
+
+  doc.text('JOGOS GERADOS',20,y);
+
+  y += 15;
+
+  jogos.forEach((j,i)=>{
+
+    doc.setFillColor(240,240,240);
+
+    doc.roundedRect(15,y-8,180,16,4,4,'F');
+
+    doc.setFontSize(12);
+
+    doc.text(
+      `Jogo ${i+1}: ${j.join('  •  ')}`,
+      20,
+      y + 2
+    );
+
+    y += 22;
+
+    if(y > 260){
+
+      doc.setFontSize(10);
+
+      doc.setTextColor(100);
+
+      doc.text(
+        'Mega-Sena PRO',
+        20,
+        285
+      );
+
+      doc.text(
+        'Robson Santos - CEO e Desenvolvedor',
+        95,
+        285
+      );
+
+      doc.addPage();
+
+      y = 25;
+    }
+  });
+
+  doc.setFontSize(10);
+
+  doc.setTextColor(100);
+
+  doc.text(
+    'Mega-Sena PRO',
+    20,
+    285
+  );
+
+  doc.text(
+    'Robson Santos - CEO e Desenvolvedor',
+    95,
+    285
+  );
+
+  doc.save('mega-sena-pro.pdf');
+}
+
+carregarLocal();
+
+</script>
+
+</body>
+</html>
